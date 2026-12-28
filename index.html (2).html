@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="th" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Day — คำนวณระยะเวลา วันครบรอบ & การ์ดความทรงจำ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                        hand: ['Mali', 'cursive'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#fdf2f8',
+                            100: '#fce7f3',
+                            200: '#fbcfe8',
+                            500: '#ec4899',
+                            600: '#db2777',
+                            700: '#be185d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Prompt & Mali -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Mali:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- html2canvas for exporting memory cards -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        .font-hand {
+            font-family: 'Mali', cursive;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+
+        /* Card Themes */
+        .theme-pastel {
+            background: linear-gradient(135deg, #fff1f2 0%, #f0f9ff 50%, #fdf4ff 100%);
+            color: #334155;
+            border: 2px solid #fbcfe8;
+        }
+        .theme-sakura {
+            background: linear-gradient(135deg, #ffe4e6 0%, #fecdd3 50%, #fff1f2 100%);
+            color: #881337;
+            border: 2px solid #fda4af;
+        }
+        .theme-daisy {
+            background: linear-gradient(135deg, #fefce8 0%, #f0fdf4 60%, #dcfce7 100%);
+            color: #14532d;
+            border: 2px solid #bbf7d0;
+        }
+        .theme-dark-romance {
+            background: linear-gradient(135deg, #0f172a 0%, #31102f 50%, #1e1b4b 100%);
+            color: #f8fafc;
+            border: 2px solid #a855f7;
+        }
+        .theme-lavender {
+            background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 50%, #fae8ff 100%);
+            color: #4c1d95;
+            border: 2px solid #c4b5fd;
+        }
+        .theme-sunset {
+            background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 45%, #fecdd3 100%);
+            color: #7c2d12;
+            border: 2px solid #fdba74;
+        }
+        .theme-sky {
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 50%, #dbeafe 100%);
+            color: #0c4a6e;
+            border: 2px solid #7dd3fc;
+        }
+        .theme-polaroid {
+            background: #fdfbf7;
+            color: #292524;
+            border: 2px solid #d6d3d1;
+            box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.18);
+        }
+        .card-flower-corner {
+            position: absolute;
+            pointer-events: none;
+            user-select: none;
+            font-size: 2rem;
+            opacity: 0.9;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.08));
+        }
+        /* Smooth fade-in animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        /* Music pulse animation */
+        @keyframes pulseSlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.12); }
+        }
+        .music-playing {
+            animation: pulseSlow 1.5s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <header class="sticky top-0 z-40 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200/80 dark:border-slate-800">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <!-- Brand -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-pink-500 to-violet-500 flex items-center justify-center text-white shadow-md">
+                    <i class="fa-solid fa-hourglass-half text-sm"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight bg-gradient-to-r from-pink-600 to-violet-600 dark:from-pink-400 dark:to-violet-400 bg-clip-text text-transparent leading-none">
+                        The Day
+                    </h1>
+                    <p class="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium">Time & Memory Card</p>
+                </div>
+            </div>
+
+            <!-- Right Controls -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- User Account Button -->
+                <button onclick="openUserModal()" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition border border-slate-200 dark:border-slate-700">
+                    <i class="fa-solid fa-circle-user text-pink-500 text-base"></i>
+                    <span id="navUsername" class="max-w-[90px] sm:max-w-[140px] truncate">ผู้เยี่ยมชม</span>
+                </button>
+
+                <!-- History Log Button -->
+                <button onclick="openHistoryModal()" title="ประวัติการใช้งาน" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition border border-slate-200 dark:border-slate-700">
+                    <i class="fa-solid fa-clock-rotate-left text-violet-500"></i>
+                    <span class="hidden sm:inline">ประวัติ</span>
+                </button>
+
+                <!-- Theme Toggle -->
+                <button onclick="toggleTheme()" title="สลับโหมด สว่าง/มืด" class="w-9 h-9 rounded-full flex items-center justify-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition border border-slate-200 dark:border-slate-700">
+                    <i id="themeIcon" class="fa-solid fa-moon text-slate-600 dark:text-amber-300"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+        <!-- Hero Input Card -->
+        <section class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80 dark:border-slate-800">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                        <span>เลือกวันที่สำคัญของคุณ</span>
+                        <span class="text-xl">✨</span>
+                    </h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                        ระบบจะตรวจสอบอัตโนมัติว่าเป็นวันในอดีต (ผ่านมาแล้ว) หรือวันในอนาคต (นับถอยหลัง)
+                    </p>
+                </div>
+
+                <!-- Presets -->
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="applyPreset('nextNewYear')" class="text-xs px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900 transition font-medium">
+                        🎆 ปีใหม่หน้า
+                    </button>
+                    <button onclick="applyPreset('christmas')" class="text-xs px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900 transition font-medium">
+                        🎄 คริสต์มาส
+                    </button>
+                    <button onclick="applyPreset('lastYear')" class="text-xs px-3 py-1.5 rounded-full bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 dark:hover:bg-amber-900 transition font-medium">
+                        ⏪ 1 ปีที่แล้ว
+                    </button>
+                    <button onclick="applyPreset('100daysAgo')" class="text-xs px-3 py-1.5 rounded-full bg-sky-50 text-sky-700 hover:bg-sky-100 dark:bg-sky-950/60 dark:text-sky-300 dark:hover:bg-sky-900 transition font-medium">
+                        💯 100 วันที่แล้ว
+                    </button>
+                    <button onclick="applyPreset('anniversary')" class="text-xs px-3 py-1.5 rounded-full bg-pink-50 text-pink-700 hover:bg-pink-100 dark:bg-pink-950/60 dark:text-pink-300 dark:hover:bg-pink-900 transition font-medium">
+                        💖 วันครบรอบ (ตัวอย่าง)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Date & Time Inputs -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
+                <div class="sm:col-span-5">
+                    <label for="targetDate" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">วันที่เป้าหมาย</label>
+                    <input type="date" id="targetDate" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-pink-500 text-sm sm:text-base font-medium">
+                </div>
+                <div class="sm:col-span-3">
+                    <label for="targetTime" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">เวลา (ค่าเริ่มต้น 00:00)</label>
+                    <input type="time" id="targetTime" value="00:00" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-pink-500 text-sm sm:text-base font-medium">
+                </div>
+                <div class="sm:col-span-4">
+                    <button onclick="handleCalculateClick()" class="w-full py-3 px-5 rounded-2xl bg-gradient-to-r from-pink-500 to-violet-600 hover:from-pink-600 hover:to-violet-700 text-white font-semibold shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-calculator"></i>
+                        <span>คำนวณระยะเวลา</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Toggles Row -->
+            <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-5">
+                    <!-- Inclusive Day Toggle -->
+                    <label class="inline-flex items-center cursor-pointer gap-2.5 select-none">
+                        <input type="checkbox" id="inclusiveToggle" class="sr-only peer" onchange="calculateAndRender(false)">
+                        <div class="w-10 h-6 bg-slate-200 dark:bg-slate-700 rounded-full peer peer-checked:bg-pink-500 relative transition-colors after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+                        <span class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium">
+                            นับรวมวันเริ่มต้น/สิ้นสุดด้วย (+1 วัน)
+                        </span>
+                    </label>
+
+                    <!-- Anniversary Mode Toggle -->
+                    <label class="inline-flex items-center cursor-pointer gap-2.5 select-none">
+                        <input type="checkbox" id="anniversaryToggle" class="sr-only peer" onchange="calculateAndRender(false)">
+                        <div class="w-10 h-6 bg-slate-200 dark:bg-slate-700 rounded-full peer peer-checked:bg-rose-500 relative transition-colors after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+                        <span class="text-xs sm:text-sm text-rose-600 dark:text-rose-400 font-medium flex items-center gap-1">
+                            <i class="fa-solid fa-heart"></i> โหมดวันครบรอบ
+                        </span>
+                    </label>
+                </div>
+
+                <div class="text-xs text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span>รองรับปีอธิกสุรทิน (Leap Year) อัตโนมัติ</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Result Dashboard -->
+        <section id="resultSection" class="animate-fade-in space-y-6">
+            <!-- Status & Breakdown Card -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-8 shadow-sm border border-slate-200/80 dark:border-slate-800 relative overflow-hidden">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <div>
+                        <span id="modeBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-pink-100 text-pink-700 dark:bg-pink-950/70 dark:text-pink-300">
+                            <i class="fa-solid fa-sparkles"></i> <span>ผ่านมาแล้ว</span>
+                        </span>
+                        <h3 id="selectedDateLabel" class="text-base sm:text-lg font-semibold text-slate-700 dark:text-slate-200 mt-2">
+                            กำลังคำนวณ...
+                        </h3>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="copyResultText()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-2">
+                            <i class="fa-regular fa-copy"></i> คัดลอกข้อความ
+                        </button>
+                        <button onclick="scrollToCardGenerator()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-pink-50 hover:bg-pink-100 dark:bg-pink-950/60 dark:hover:bg-pink-900/60 text-pink-600 dark:text-pink-300 transition flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> ตกแต่งการ์ดรูปภาพ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Main Time Grid (Y, M, W, D, H, Min, Sec) -->
+                <div id="breakdownGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-3 mb-6">
+                    <!-- Injected by JS -->
+                </div>
+
+                <!-- Totals Summary Strip -->
+                <div class="bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-4 sm:p-5 border border-slate-100 dark:border-slate-700/50">
+                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">
+                        สรุปยอดรวมทั้งหมด (แปลงเป็นหน่วยเดียว)
+                    </p>
+                    <div id="totalsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                        <!-- Injected by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Anniversary Mode Section (Only visible when toggled & date is in the past) -->
+            <div id="anniversarySection" class="hidden bg-gradient-to-br from-rose-50 via-white to-pink-50 dark:from-slate-900 dark:via-rose-950/20 dark:to-slate-900 rounded-3xl p-5 sm:p-7 shadow-sm border border-rose-200/70 dark:border-rose-900/50">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-bold text-rose-700 dark:text-rose-300 flex items-center gap-2">
+                            <i class="fa-solid fa-heart text-rose-500"></i>
+                            <span>โหมดวันครบรอบ & หมุดหมายสำคัญ</span>
+                        </h3>
+                        <p id="nextAnnivSubtitle" class="text-xs sm:text-sm text-rose-600/80 dark:text-rose-300/80 mt-0.5">
+                            ติดตามการเดินทางสู่ปีถัดไป
+                        </p>
+                    </div>
+                    <div class="text-right">
+                        <span id="annivPercentBadge" class="inline-block px-3 py-1 rounded-full bg-rose-500 text-white text-xs font-bold shadow-sm">
+                            0%
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="mb-6">
+                    <div class="w-full h-4 bg-rose-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5">
+                        <div id="annivProgressBar" class="h-full rounded-full bg-gradient-to-r from-pink-400 via-rose-500 to-red-500 transition-all duration-700" style="width: 0%"></div>
+                    </div>
+                    <div class="flex justify-between text-xs text-slate-500 dark:text-slate-400 mt-2 font-medium">
+                        <span id="annivStartLabel">เริ่มต้นรอบปี</span>
+                        <span id="annivDaysLeftLabel" class="text-rose-600 dark:text-rose-400 font-semibold">เหลืออีก - วัน</span>
+                        <span id="annivEndLabel">ครบรอบถัดไป</span>
+                    </div>
+                </div>
+
+                <!-- Milestones Grid -->
+                <h4 class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">
+                    หมุดหมายสำคัญ (Milestones)
+                </h4>
+                <div id="milestonesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <!-- Injected by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Memory Card Generator Section -->
+        <section id="cardGeneratorSection" class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/80 dark:border-slate-800">
+            <div class="mb-6">
+                <h2 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                    <i class="fa-solid fa-image text-pink-500"></i>
+                    <span>สร้างการ์ดความทรงจำ</span>
+                </h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                    ตกแต่งด้วยกรอบดอกไม้ ใส่หัวข้อและคำบรรยายยาวๆ แล้วดาวน์โหลดเป็นรูปภาพ PNG คมชัดสูง
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Controls Panel -->
+                <div class="lg:col-span-5 space-y-5">
+                    <!-- Theme Selector -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2.5">
+                            เลือกธีมกรอบดอกไม้และพื้นหลัง (8 ธีม)
+                        </label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="setCardTheme('pastel')" data-theme="pastel" class="theme-btn px-3 py-2 rounded-2xl border-2 border-pink-400 bg-pink-50 text-slate-700 text-xs font-medium flex items-center gap-2 transition hover:scale-[1.02]">
+                                <span>🌸</span> มินิมอลพาสเทล
+                            </button>
+                            <button onclick="setCardTheme('sakura')" data-theme="sakura" class="theme-btn px-3 py-2 rounded-2xl border-2 border-transparent bg-rose-100 text-rose-800 text-xs font-medium flex items-center gap-2 transition hover:scale-[1.02]">
+                                <span>🌺</span> ซากุระชมพู
+                            </button>
+                            <button onclick="setCardTheme('daisy')" data-theme="daisy" class="theme-btn px-3 py-2 rounded-2xl border-2 border-transparent bg-emerald-100 text-emerald-900 text-xs font-medium flex items-center gap-2 transition hover:scale-[1.02]">
+                                <span>🌼</span> สวนดอกเดซี่
+                            </button>
+                            <button onclick="setCardTheme('dark-romance')" data-theme="dark-romance" class="theme-btn px-3 py-2 rounded-2xl border-2 border-transparent bg-slate-900 text-purple-200 text-xs font-medium flex items-center gap-2 transition hover:scale-[1.02]">
+                                <span>🌙</span> ดาร์กโรแมนติก
+                            </button>
+                            <button onclick="setCardTheme('lavender')" data-theme="lavender" class="theme-btn px-3 py-2 rounded-2xl border-2 border-transparent bg-violet-100 text-violet-900 text-xs font-medium flex items-center gap-2 transition hover:scale-[1.02]">
+                                <span>🪻</span> ลาเวนเดอร์ฝันหวาน
+                            </button>
+                            <button onclick="setCardTheme('sunset')" data-theme="sunset" class="theme-btn px-3 py-2 rounded-2xl border-2 border-transparent bg-orange-100 text-orange-900 text-xs font-medium flex items-center gap-2 transition hover:scale-[1.02]">
+                                <span>🌅</span> พระอาทิตย์ตกอบอุ่น
+                            </button>
+                            <button onclick="setCardTheme('sky')" data-theme="sky" class="theme-btn px-3 py-2 rounded-2xl border-2 border-transparent bg-sky-100 text-sky-900 text-xs font-medium flex items-center gap-2 transition hover:scale-[1.02]">
+                                <span>☁️</span> ท้องฟ้าและเมฆ
+                            </button>
+                            <button onclick="setCardTheme('polaroid')" data-theme="polaroid" class="theme-btn px-3 py-2 rounded-2xl border-2 border-transparent bg-stone-100 text-stone-800 text-xs font-medium flex items-center gap-2 transition hover:scale-[1.02]">
+                                <span>📷</span> โพลารอยด์วินเทจ
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Custom Photo Upload -->
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                                <i class="fa-solid fa-camera text-pink-500"></i> รูปภาพความทรงจำ (ไม่บังคับ)
+                            </label>
+                            <button id="removePhotoBtn" onclick="removeCustomPhoto()" class="hidden text-[11px] font-semibold text-rose-500 hover:underline">
+                                ลบรูปภาพ
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="flex-1 cursor-pointer px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-pink-400 text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center justify-center gap-2 transition">
+                                <i class="fa-solid fa-upload text-pink-500"></i>
+                                <span>อัปโหลดรูปจากเครื่อง</span>
+                                <input type="file" id="photoUploadInput" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
+                            </label>
+                            <select id="photoFitSelect" onchange="updatePhotoFit(this.value)" class="px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-pink-500">
+                                <option value="cover">เต็มกรอบ (Cover)</option>
+                                <option value="contain">เห็นครบภาพ (Contain)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- YouTube Music Embed -->
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 space-y-2.5">
+                        <label for="youtubeUrlInput" class="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                            <i class="fa-brands fa-youtube text-red-500 text-sm"></i> แปะลิงก์เพลง YouTube (ให้คนรับกดเปิดฟัง)
+                        </label>
+                        <div class="flex gap-2">
+                            <input type="text" id="youtubeUrlInput" placeholder="https://youtu.be/... หรือ watch?v=..." class="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-red-400">
+                            <button onclick="applyYouTubeLink()" class="px-3.5 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-semibold transition whitespace-nowrap">
+                                แปะเพลง
+                            </button>
+                        </div>
+                        <div id="youtubePreviewBox" class="hidden pt-1">
+                            <div class="relative w-full aspect-video rounded-xl overflow-hidden bg-black shadow-sm">
+                                <iframe id="youtubeIframe" class="w-full h-full" src="" title="YouTube Music Player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                            </div>
+                            <button onclick="clearYouTubeLink()" class="mt-1.5 text-[11px] font-medium text-slate-400 hover:text-rose-500 transition">
+                                <i class="fa-solid fa-xmark"></i> นำเพลง YouTube ออก
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Card Title -->
+                    <div>
+                        <label for="cardTitleInput" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+                            ชื่อหัวข้อ / วันสำคัญ
+                        </label>
+                        <input type="text" id="cardTitleInput" oninput="updateCardPreview()" placeholder="เช่น วันครบรอบของเรา, วันที่เราเริ่มรู้จักกัน..." value="ความทรงจำของเรา" class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-pink-500 text-sm">
+                    </div>
+
+                    <!-- Card Custom Message -->
+                    <div>
+                        <label for="cardMessageInput" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+                            คำบรรยาย / ข้อความในใจ (ใส่ยาวๆ ได้)
+                        </label>
+                        <textarea id="cardMessageInput" rows="4" oninput="updateCardPreview()" placeholder="เขียนเรื่องราว ความรู้สึก หรือคำอวยพร..." class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-pink-500 text-sm resize-y">ขอบคุณทุกช่วงเวลาดีๆ ที่ผ่านมาด้วยกัน ไม่ว่าจะนานแค่ไหน ทุกวันก็ยังคงเป็นวันที่พิเศษเสมอ 💖</textarea>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button onclick="downloadMemoryCard()" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white font-semibold shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 text-sm">
+                            <i class="fa-solid fa-download"></i>
+                            <span>ดาวน์โหลดรูป PNG</span>
+                        </button>
+                        <button onclick="generateShareLink()" class="w-full py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-semibold shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 text-sm">
+                            <i class="fa-solid fa-link"></i>
+                            <span>สร้างลิงก์แชร์ให้คนรับ</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Card Preview -->
+                <div class="lg:col-span-7 flex flex-col items-center justify-center">
+                    <div id="exportCard" class="theme-pastel relative w-full max-w-lg rounded-3xl p-8 sm:p-10 shadow-xl overflow-hidden text-center transition-all duration-300">
+                        <!-- Floral Corners -->
+                        <span id="flowerTL" class="card-flower-corner top-3 left-3">🌸</span>
+                        <span id="flowerTR" class="card-flower-corner top-3 right-3">🌷</span>
+                        <span id="flowerBL" class="card-flower-corner bottom-3 left-3">🌿</span>
+                        <span id="flowerBR" class="card-flower-corner bottom-3 right-3">🌺</span>
+
+                        <!-- Brand Watermark -->
+                        <div class="text-[11px] font-semibold tracking-widest uppercase opacity-60 mb-3">
+                            ✨ THE DAY MEMORY ✨
+                        </div>
+
+                        <!-- Uploaded Custom Photo Container -->
+                        <div id="cardPhotoWrapper" class="hidden mx-auto mb-5 max-w-xs w-full bg-white/90 p-2.5 pb-6 rounded-2xl shadow-md border border-black/5 transition-all">
+                            <div class="w-full h-52 sm:h-60 rounded-xl overflow-hidden bg-slate-100 flex items-center justify-center">
+                                <img id="cardPhotoImg" src="" alt="Memory Photo" class="w-full h-full object-cover">
+                            </div>
+                            <p id="cardPhotoCaption" class="font-hand text-[11px] text-slate-500 mt-2 opacity-80">our special moment</p>
+                        </div>
+
+                        <!-- Title -->
+                        <h3 id="previewTitle" class="font-hand text-2xl sm:text-3xl font-bold mb-2 leading-snug">
+                            ความทรงจำของเรา
+                        </h3>
+
+                        <!-- Date Sub -->
+                        <p id="previewDateSub" class="text-xs sm:text-sm opacity-75 font-medium mb-5">
+                            -
+                        </p>
+
+                        <!-- Highlight Stat Box -->
+                        <div class="rounded-2xl bg-white/40 dark:bg-black/20 backdrop-blur-sm px-5 py-4 mb-5 border border-white/50 dark:border-white/10">
+                            <p id="previewModeLabel" class="text-xs font-semibold opacity-80 mb-1">ผ่านมาแล้ว</p>
+                            <p id="previewMainStat" class="text-2xl sm:text-3xl font-bold tracking-tight">
+                                - วัน
+                            </p>
+                            <p id="previewDetailStat" class="text-xs sm:text-sm opacity-85 mt-1 font-medium">
+                                -
+                            </p>
+                        </div>
+
+                        <!-- Long Message -->
+                        <p id="previewMessage" class="font-hand text-sm sm:text-base leading-relaxed whitespace-pre-wrap opacity-95 px-2">
+                            ขอบคุณทุกช่วงเวลาดีๆ ที่ผ่านมาด้วยกัน ไม่ว่าจะนานแค่ไหน ทุกวันก็ยังคงเป็นวันที่พิเศษเสมอ 💖
+                        </p>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-3 flex items-center gap-1">
+                        <i class="fa-solid fa-eye"></i> พรีวิวการ์ดที่จะถูกบันทึกเป็นไฟล์ PNG
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-6xl w-full mx-auto px-4 sm:px-6 pb-24 sm:pb-12 pt-4 text-center text-xs text-slate-400 dark:text-slate-500">
+        <p>© 2026 <strong class="text-slate-600 dark:text-slate-300">The Day</strong> — สร้างด้วยใจเพื่อเก็บทุกช่วงเวลาสำคัญ</p>
+    </footer>
+
+    <!-- Floating Mini Audio Player -->
+    <div class="fixed bottom-4 right-4 z-50">
+        <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-xl border border-slate-200 dark:border-slate-700">
+            <button id="playMusicBtn" onclick="toggleMusic()" class="w-10 h-10 rounded-full bg-gradient-to-tr from-pink-500 to-violet-500 text-white flex items-center justify-center shadow-md hover:scale-105 transition">
+                <i id="playMusicIcon" class="fa-solid fa-play text-sm ml-0.5"></i>
+            </button>
+            <div class="hidden sm:block pr-1">
+                <p id="musicTitle" class="text-xs font-semibold text-slate-700 dark:text-slate-200 max-w-[120px] truncate">
+                    กล่องดนตรี (Built-in)
+                </p>
+                <div class="flex items-center gap-1.5 mt-0.5">
+                    <i class="fa-solid fa-volume-low text-[10px] text-slate-400"></i>
+                    <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="0.35" oninput="changeVolume(this.value)" class="w-16 h-1 accent-pink-500 cursor-pointer">
+                </div>
+            </div>
+            <!-- Upload MP3 Button -->
+            <label title="อัปโหลดเพลง .mp3 ของคุณ" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer transition">
+                <i class="fa-solid fa-upload text-xs"></i>
+                <input type="file" id="mp3Upload" accept="audio/mp3,audio/*" class="hidden" onchange="handleMp3Upload(event)">
+            </label>
+        </div>
+    </div>
+
+    <!-- User Account Modal -->
+    <div id="userModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md p-6 shadow-2xl border border-slate-200 dark:border-slate-800 animate-fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-circle-user text-pink-500"></i>
+                    <span>บัญชีผู้ใช้ (จำลองด้วย localStorage)</span>
+                </h3>
+                <button onclick="closeModal('userModal')" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">
+                ใส่แค่ชื่อเล่นหรือชื่อผู้ใช้ (ไม่ต้องมีรหัสผ่าน) เพื่อแยกเก็บประวัติการใช้งานของแต่ละคนบนเครื่องนี้
+            </p>
+
+            <div class="flex gap-2 mb-4">
+                <input type="text" id="usernameInput" placeholder="กรอกชื่อผู้ใช้ใหม่..." class="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500">
+                <button onclick="loginOrCreateUser()" class="px-4 py-2.5 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-sm font-semibold transition">
+                    ใช้งาน
+                </button>
+            </div>
+
+            <div class="border-t border-slate-100 dark:border-slate-800 pt-3">
+                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">สลับผู้ใช้ที่มีอยู่:</p>
+                <div id="userListContainer" class="flex flex-wrap gap-2 mb-4">
+                    <!-- Injected by JS -->
+                </div>
+                <button onclick="logoutUser()" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 transition">
+                    ออกจากระบบ (กลับเป็นผู้เยี่ยมชม)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Log Modal -->
+    <div id="historyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-4xl max-h-[85vh] flex flex-col p-6 shadow-2xl border border-slate-200 dark:border-slate-800 animate-fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h3 class="text-lg font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-violet-500"></i>
+                    <span>ประวัติการใช้งาน (Activity Log)</span>
+                </h3>
+                <button onclick="closeModal('historyModal')" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Filter & Actions Toolbar -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div class="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+                    <button id="tabMyHistory" onclick="setHistoryFilter('mine')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-slate-800 dark:text-white shadow-sm transition">
+                        ประวัติของฉัน
+                    </button>
+                    <button id="tabAllHistory" onclick="setHistoryFilter('all')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition">
+                        ประวัติรวมทั้งหมด (Admin View)
+                    </button>
+                </div>
+
+                <div class="flex gap-2">
+                    <button onclick="exportHistoryCSV()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 text-xs font-semibold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-csv"></i> ส่งออก CSV
+                    </button>
+                    <button onclick="clearHistory()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900 text-rose-700 dark:text-rose-300 text-xs font-semibold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-trash-can"></i> ลบประวัติ
+                    </button>
+                </div>
+            </div>
+
+            <!-- Table Container -->
+            <div class="overflow-y-auto flex-1">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                    <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                        <tr>
+                            <th class="py-2.5 px-3 font-semibold rounded-l-xl">วัน-เวลา</th>
+                            <th class="py-2.5 px-3 font-semibold">ผู้ใช้</th>
+                            <th class="py-2.5 px-3 font-semibold">กิจกรรม</th>
+                            <th class="py-2.5 px-3 font-semibold rounded-r-xl">รายละเอียด</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody" class="divide-y divide-slate-100 dark:divide-slate-800">
+                        <!-- Injected by JS -->
+                    </tbody>
+                </table>
+                <div id="emptyHistoryMsg" class="hidden py-12 text-center text-slate-400 text-sm">
+                    ยังไม่มีประวัติการใช้งาน
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[100] hidden items-center gap-2 px-5 py-2.5 rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs sm:text-sm font-medium shadow-xl transition-all">
+        <i class="fa-solid fa-circle-check text-emerald-400 dark:text-emerald-600"></i>
+        <span id="toastMessage">แจ้งเตือน</span>
+    </div>
+
+    <script>
+        /* =========================================================
+         *  1. DATABASE LAYER (localStorage)
+         * ========================================================= */
+        const DB_KEYS = {
+            CURRENT_USER: 'theday_current_user',
+            USERS: 'theday_users',
+            LOGS: 'theday_activity_logs',
+            THEME: 'theday_theme'
+        };
+
+        const db = {
+            getCurrentUser: () => localStorage.getItem(DB_KEYS.CURRENT_USER) || 'ผู้เยี่ยมชม',
+            setCurrentUser: (name) => localStorage.setItem(DB_KEYS.CURRENT_USER, name),
+            getUsers: () => {
+                try { return JSON.parse(localStorage.getItem(DB_KEYS.USERS)) || ['ผู้เยี่ยมชม']; }
+                catch { return ['ผู้เยี่ยมชม']; }
+            },
+            addUser: (name) => {
+                const users = db.getUsers();
+                if (!users.includes(name)) {
+                    users.push(name);
+                    localStorage.setItem(DB_KEYS.USERS, JSON.stringify(users));
+                }
+            },
+            getLogs: () => {
+                try { return JSON.parse(localStorage.getItem(DB_KEYS.LOGS)) || []; }
+                catch { return []; }
+            },
+            addLog: (action, detail) => {
+                const logs = db.getLogs();
+                logs.unshift({
+                    id: Date.now() + Math.random().toString(16).slice(2),
+                    timestamp: new Date().toLocaleString('th-TH', {
+                        year: 'numeric', month: 'short', day: 'numeric',
+                        hour: '2-digit', minute: '2-digit', second: '2-digit'
+                    }),
+                    user: db.getCurrentUser(),
+                    action,
+                    detail
+                });
+                localStorage.setItem(DB_KEYS.LOGS, JSON.stringify(logs.slice(0, 300))); // Keep latest 300
+            },
+            clearLogs: (onlyMine) => {
+                if (!onlyMine) {
+                    localStorage.setItem(DB_KEYS.LOGS, JSON.stringify([]));
+                } else {
+                    const me = db.getCurrentUser();
+                    const filtered = db.getLogs().filter(l => l.user !== me);
+                    localStorage.setItem(DB_KEYS.LOGS, JSON.stringify(filtered));
+                }
+            }
+        };
+
+        /* =========================================================
+         *  2. GLOBAL STATE & INIT
+         * ========================================================= */
+        let realtimeTimer = null;
+        let currentCardTheme = 'pastel';
+        let currentHistoryFilter = 'mine';
+        let lastSummaryText = '';
+        let currentYouTubeId = '';
+
+        // Web Audio Music Box State
+        let audioCtx = null;
+        let musicInterval = null;
+        let isPlayingMusic = false;
+        let customAudio = null; // For uploaded MP3
+        let masterVolume = 0.35;
+
+        const themeFlowers = {
+            pastel: ['🌸', '🌷', '🌿', '🌺'],
+            sakura: ['🌸', '🌸', '💮', '🌸'],
+            daisy: ['🌼', '🍃', '🌿', '🌼'],
+            'dark-romance': ['🌙', '✨', '🥀', '💜'],
+            lavender: ['🪻', '✨', '🦋', '💜'],
+            sunset: ['🌅', '🌻', '🍂', '🧡'],
+            sky: ['☁️', '🌤️', '💙', '✨'],
+            polaroid: ['📷', '🎞️', '🌿', '🤎']
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            // Load Theme
+            if (localStorage.getItem(DB_KEYS.THEME) === 'dark') {
+                document.documentElement.classList.add('dark');
+                document.getElementById('themeIcon').className = 'fa-solid fa-sun text-amber-300';
+            }
+            // Update Nav User
+            document.getElementById('navUsername').textContent = db.getCurrentUser();
+
+            // Check URL Query Parameters for shared card
+            const loadedFromShare = loadFromShareUrl();
+            if (!loadedFromShare) {
+                // Set default date (2 years ago as nice demo)
+                applyPreset('anniversary', true);
+            }
+        });
+
+        /* =========================================================
+         *  3. THEME & UI HELPERS
+         * ========================================================= */
+        function toggleTheme() {
+            const html = document.documentElement;
+            html.classList.toggle('dark');
+            const isDark = html.classList.contains('dark');
+            localStorage.setItem(DB_KEYS.THEME, isDark ? 'dark' : 'light');
+            document.getElementById('themeIcon').className = isDark
+                ? 'fa-solid fa-sun text-amber-300'
+                : 'fa-solid fa-moon text-slate-600';
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 2600);
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+        function scrollToCardGenerator() {
+            document.getElementById('cardGeneratorSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function formatThaiDate(dateObj) {
+            return dateObj.toLocaleDateString('th-TH', {
+                year: 'numeric', month: 'long', day: 'numeric'
+            });
+        }
+
+        /* =========================================================
+         *  4. PRESETS & CORE DATE CALCULATION
+         * ========================================================= */
+        function toDateInputValue(d) {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function applyPreset(type, silent = false) {
+            const now = new Date();
+            let target = new Date();
+            const annivToggle = document.getElementById('anniversaryToggle');
+
+            if (type === 'nextNewYear') {
+                target = new Date(now.getFullYear() + 1, 0, 1);
+                annivToggle.checked = false;
+            } else if (type === 'christmas') {
+                target = new Date(now.getFullYear(), 11, 25);
+                if (target < now) target = new Date(now.getFullYear() + 1, 11, 25);
+                annivToggle.checked = false;
+            } else if (type === 'lastYear') {
+                target = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
+                annivToggle.checked = false;
+            } else if (type === '100daysAgo') {
+                target = new Date(now.getTime() - 100 * 24 * 60 * 60 * 1000);
+                annivToggle.checked = false;
+            } else if (type === 'anniversary') {
+                target = new Date(now.getFullYear() - 2, now.getMonth(), Math.max(1, now.getDate() - 12));
+                annivToggle.checked = true;
+            }
+
+            document.getElementById('targetDate').value = toDateInputValue(target);
+            document.getElementById('targetTime').value = '00:00';
+            calculateAndRender(!silent);
+        }
+
+        function handleCalculateClick() {
+            calculateAndRender(true);
+            showToast('คำนวณระยะเวลาเรียบร้อยแล้ว');
+        }
+
+        function getExactYMD(start, end) {
+            let years = end.getFullYear() - start.getFullYear();
+            let months = end.getMonth() - start.getMonth();
+            let days = end.getDate() - start.getDate();
+
+            if (days < 0) {
+                months--;
+                const prevMonth = new Date(end.getFullYear(), end.getMonth(), 0);
+                days += prevMonth.getDate();
+            }
+            if (months < 0) {
+                years--;
+                months += 12;
+            }
+            const weeks = Math.floor(days / 7);
+            const remDays = days % 7;
+            return { years, months, days, weeks, remDays };
+        }
+
+        function calculateAndRender(shouldLog = false) {
+            const dateStr = document.getElementById('targetDate').value;
+            const timeStr = document.getElementById('targetTime').value || '00:00';
+            if (!dateStr) return;
+
+            if (realtimeTimer) clearInterval(realtimeTimer);
+
+            const inclusive = document.getElementById('inclusiveToggle').checked;
+            const showAnniv = document.getElementById('anniversaryToggle').checked;
+
+            const renderFrame = () => {
+                const now = new Date();
+                const [y, m, d] = dateStr.split('-').map(Number);
+                const [hh, mm] = timeStr.split(':').map(Number);
+                let target = new Date(y, m - 1, d, hh, mm, 0);
+
+                const isFuture = target > now;
+                let start = isFuture ? now : target;
+                let end = isFuture ? target : now;
+
+                let diffMs = end.getTime() - start.getTime();
+                if (inclusive) {
+                    diffMs += 24 * 60 * 60 * 1000;
+                    end = new Date(end.getTime() + 24 * 60 * 60 * 1000);
+                }
+
+                const totalSeconds = Math.floor(diffMs / 1000);
+                const totalMinutes = Math.floor(totalSeconds / 60);
+                const totalHours = Math.floor(totalMinutes / 60);
+                const totalDays = Math.floor(totalHours / 24);
+                const totalWeeks = Math.floor(totalDays / 7);
+
+                const ymd = getExactYMD(start, end);
+                const remHours = totalHours % 24;
+                const remMinutes = totalMinutes % 60;
+                const remSeconds = totalSeconds % 60;
+
+                // Update Header Badges
+                const modeBadge = document.getElementById('modeBadge');
+                if (isFuture) {
+                    modeBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300';
+                    modeBadge.innerHTML = '<i class="fa-solid fa-hourglass-start"></i> <span>นับถอยหลังสู่อนาคต (Real-time)</span>';
+                } else {
+                    modeBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-pink-100 text-pink-700 dark:bg-pink-950/70 dark:text-pink-300';
+                    modeBadge.innerHTML = '<i class="fa-solid fa-heart"></i> <span>ผ่านมาแล้ว (อดีต)</span>';
+                }
+
+                document.getElementById('selectedDateLabel').textContent =
+                    `${formatThaiDate(target)} เวลา ${timeStr} น.` + (inclusive ? ' (นับรวมวัน +1)' : '');
+
+                // Render Breakdown Grid
+                const breakdownItems = isFuture ? [
+                    { label: 'ปี', value: ymd.years },
+                    { label: 'เดือน', value: ymd.months },
+                    { label: 'วัน', value: ymd.days },
+                    { label: 'ชั่วโมง', value: remHours },
+                    { label: 'นาที', value: remMinutes },
+                    { label: 'วินาที', value: remSeconds, highlight: true }
+                ] : [
+                    { label: 'ปี', value: ymd.years },
+                    { label: 'เดือน', value: ymd.months },
+                    { label: 'สัปดาห์', value: ymd.weeks },
+                    { label: 'วัน', value: ymd.remDays },
+                    { label: 'ชั่วโมง', value: remHours },
+                    { label: 'นาที', value: remMinutes }
+                ];
+
+                document.getElementById('breakdownGrid').innerHTML = breakdownItems.map(item => `
+                    <div class="rounded-2xl p-3 sm:p-4 text-center border ${item.highlight
+                        ? 'bg-gradient-to-br from-pink-500 to-violet-600 text-white border-transparent shadow-md'
+                        : 'bg-slate-50 dark:bg-slate-800/80 border-slate-100 dark:border-slate-700/60'}">
+                        <div class="text-2xl sm:text-3xl font-bold tabular-nums">${item.value.toLocaleString()}</div>
+                        <div class="text-xs mt-1 ${item.highlight ? 'text-pink-100' : 'text-slate-500 dark:text-slate-400'}">${item.label}</div>
+                    </div>
+                `).join('');
+
+                // Render Totals Grid
+                document.getElementById('totalsGrid').innerHTML = `
+                    <div>
+                        <div class="text-lg sm:text-xl font-bold text-pink-600 dark:text-pink-400 tabular-nums">${totalDays.toLocaleString()}</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400">รวมทั้งหมด (วัน)</div>
+                    </div>
+                    <div>
+                        <div class="text-lg sm:text-xl font-bold text-violet-600 dark:text-violet-400 tabular-nums">${totalWeeks.toLocaleString()}</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400">รวมทั้งหมด (สัปดาห์)</div>
+                    </div>
+                    <div>
+                        <div class="text-lg sm:text-xl font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">${totalHours.toLocaleString()}</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400">รวมทั้งหมด (ชั่วโมง)</div>
+                    </div>
+                    <div>
+                        <div class="text-lg sm:text-xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">${totalMinutes.toLocaleString()}</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400">รวมทั้งหมด (นาที)</div>
+                    </div>
+                `;
+
+                // Update Summary for Copy & Card Preview
+                const modeWord = isFuture ? 'เหลือเวลาอีก' : 'ผ่านมาแล้ว';
+                const detailLine = isFuture
+                    ? `${ymd.years} ปี ${ymd.months} เดือน ${ymd.days} วัน`
+                    : `${ymd.years} ปี ${ymd.months} เดือน ${ymd.weeks} สัปดาห์ ${ymd.remDays} วัน`;
+
+                lastSummaryText = `${modeWord} ${detailLine} (รวม ${totalDays.toLocaleString()} วัน) — นับจากวันที่ ${formatThaiDate(target)}`;
+
+                document.getElementById('previewDateSub').textContent = formatThaiDate(target);
+                document.getElementById('previewModeLabel').textContent = modeWord;
+                document.getElementById('previewMainStat').textContent = `${totalDays.toLocaleString()} วัน`;
+                document.getElementById('previewDetailStat').textContent = detailLine;
+
+                // Anniversary Section
+                const annivSec = document.getElementById('anniversarySection');
+                if (showAnniv && !isFuture) {
+                    annivSec.classList.remove('hidden');
+                    renderAnniversaryMode(target, now, totalDays);
+                } else {
+                    annivSec.classList.add('hidden');
+                }
+            };
+
+            renderFrame();
+            realtimeTimer = setInterval(renderFrame, 1000);
+
+            if (shouldLog) {
+                db.addLog('คำนวณวันที่', `คำนวณวันที่ ${dateStr} (${timeStr} น.)`);
+            }
+        }
+
+        function renderAnniversaryMode(startDate, now, totalDaysPassed) {
+            // Next Anniversary calculation
+            let lastAnniv = new Date(now.getFullYear(), startDate.getMonth(), startDate.getDate());
+            let nextAnniv = new Date(now.getFullYear() + 1, startDate.getMonth(), startDate.getDate());
+            if (lastAnniv > now) {
+                nextAnniv = lastAnniv;
+                lastAnniv = new Date(now.getFullYear() - 1, startDate.getMonth(), startDate.getDate());
+            }
+            const yearSpanMs = nextAnniv - lastAnniv;
+            const elapsedMs = now - lastAnniv;
+            const percent = Math.min(100, Math.max(0, (elapsedMs / yearSpanMs) * 100));
+            const daysLeft = Math.ceil((nextAnniv - now) / (1000 * 60 * 60 * 24));
+            const nextYearCount = nextAnniv.getFullYear() - startDate.getFullYear();
+
+            document.getElementById('nextAnnivSubtitle').textContent =
+                `กำลังจะครบรอบปีที่ ${nextYearCount} ในวันที่ ${formatThaiDate(nextAnniv)}`;
+            document.getElementById('annivPercentBadge').textContent = `${percent.toFixed(1)}%`;
+            document.getElementById('annivProgressBar').style.width = `${percent}%`;
+            document.getElementById('annivStartLabel').textContent = formatThaiDate(lastAnniv);
+            document.getElementById('annivEndLabel').textContent = formatThaiDate(nextAnniv);
+            document.getElementById('annivDaysLeftLabel').textContent = `เหลืออีก ${daysLeft} วัน`;
+
+            // Milestones
+            const milestones = [
+                { days: 100, label: 'ครบ 100 วัน' },
+                { days: 365, label: 'ครบ 1 ปี (365 วัน)' },
+                { days: 500, label: 'ครบ 500 วัน' },
+                { days: 1000, label: 'ครบ 1,000 วัน' }
+            ];
+
+            document.getElementById('milestonesGrid').innerHTML = milestones.map(ms => {
+                const msDate = new Date(startDate.getTime() + ms.days * 24 * 60 * 60 * 1000);
+                const passed = totalDaysPassed >= ms.days;
+                return `
+                    <div class="rounded-2xl p-4 border ${passed
+                        ? 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900/50'
+                        : 'bg-white dark:bg-slate-800/70 border-slate-200 dark:border-slate-700'}">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-sm font-bold text-slate-800 dark:text-slate-100">${ms.label}</span>
+                            <span class="text-xs px-2 py-0.5 rounded-full font-semibold ${passed
+                                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                                : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'}">
+                                ${passed ? 'ผ่านมาแล้ว ✓' : 'กำลังจะถึง'}
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            ${formatThaiDate(msDate)}
+                        </p>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /* =========================================================
+         *  5. SHARE & MEMORY CARD GENERATOR
+         * ========================================================= */
+        function copyResultText() {
+            const msg = document.getElementById('cardMessageInput').value.trim();
+            const fullText = `${lastSummaryText}${msg ? '\n\n"' + msg + '"' : ''}\n— สร้างจากเว็บ The Day`;
+
+            const temp = document.createElement('textarea');
+            temp.value = fullText;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+
+            db.addLog('คัดลอกข้อความ', lastSummaryText);
+            showToast('คัดลอกข้อความสำหรับแชร์แล้ว!');
+        }
+
+        function setCardTheme(themeName) {
+            currentCardTheme = themeName;
+            const card = document.getElementById('exportCard');
+            card.className = `theme-${themeName} relative w-full max-w-lg rounded-3xl p-8 sm:p-10 shadow-xl overflow-hidden text-center transition-all duration-300`;
+
+            const [f1, f2, f3, f4] = themeFlowers[themeName] || themeFlowers.pastel;
+            document.getElementById('flowerTL').textContent = f1;
+            document.getElementById('flowerTR').textContent = f2;
+            document.getElementById('flowerBL').textContent = f3;
+            document.getElementById('flowerBR').textContent = f4;
+
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.classList.toggle('border-pink-500', btn.dataset.theme === themeName);
+                btn.classList.toggle('border-transparent', btn.dataset.theme !== themeName);
+            });
+        }
+
+        function handlePhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('cardPhotoImg').src = e.target.result;
+                document.getElementById('cardPhotoWrapper').classList.remove('hidden');
+                document.getElementById('removePhotoBtn').classList.remove('hidden');
+                db.addLog('อัปโหลดรูปภาพ', `แนบรูปภาพ: ${file.name}`);
+                showToast('เพิ่มรูปภาพลงบนการ์ดแล้ว!');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function updatePhotoFit(fitMode) {
+            const img = document.getElementById('cardPhotoImg');
+            img.classList.remove('object-cover', 'object-contain');
+            img.classList.add(fitMode === 'contain' ? 'object-contain' : 'object-cover');
+        }
+
+        function removeCustomPhoto() {
+            document.getElementById('cardPhotoImg').src = '';
+            document.getElementById('cardPhotoWrapper').classList.add('hidden');
+            document.getElementById('removePhotoBtn').classList.add('hidden');
+            document.getElementById('photoUploadInput').value = '';
+            showToast('ลบรูปภาพออกจากการ์ดแล้ว');
+        }
+
+        function extractYouTubeId(url) {
+            if (!url) return '';
+            const patterns = [
+                /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/
+            ];
+            for (const regex of patterns) {
+                const match = url.match(regex);
+                if (match && match[1]) return match[1];
+            }
+            return '';
+        }
+
+        function applyYouTubeLink(silent = false) {
+            const url = document.getElementById('youtubeUrlInput').value.trim();
+            const videoId = extractYouTubeId(url);
+            if (!videoId) {
+                if (!silent) showToast('ลิงก์ YouTube ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง');
+                return;
+            }
+            currentYouTubeId = videoId;
+            const iframe = document.getElementById('youtubeIframe');
+            iframe.src = `https://www.youtube.com/embed/${videoId}?rel=0`;
+            document.getElementById('youtubePreviewBox').classList.remove('hidden');
+            if (!silent) {
+                db.addLog('แปะลิงก์เพลง YouTube', `Video ID: ${videoId}`);
+                showToast('แปะเพลง YouTube เรียบร้อยแล้ว!');
+            }
+        }
+
+        function clearYouTubeLink() {
+            currentYouTubeId = '';
+            document.getElementById('youtubeUrlInput').value = '';
+            document.getElementById('youtubeIframe').src = '';
+            document.getElementById('youtubePreviewBox').classList.add('hidden');
+            showToast('นำเพลง YouTube ออกแล้ว');
+        }
+
+        function generateShareLink() {
+            const params = new URLSearchParams();
+            params.set('date', document.getElementById('targetDate').value);
+            params.set('time', document.getElementById('targetTime').value || '00:00');
+            params.set('theme', currentCardTheme);
+            params.set('title', document.getElementById('cardTitleInput').value);
+            params.set('msg', document.getElementById('cardMessageInput').value);
+            if (currentYouTubeId) params.set('yt', currentYouTubeId);
+            if (document.getElementById('anniversaryToggle').checked) params.set('anniv', '1');
+
+            const shareUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+            const temp = document.createElement('textarea');
+            temp.value = shareUrl;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+
+            db.addLog('สร้างลิงก์แชร์', `คัดลอกลิงก์แชร์ธีม ${currentCardTheme}`);
+            showToast('คัดลอกลิงก์แชร์ให้คนรับเรียบร้อยแล้ว!');
+        }
+
+        function loadFromShareUrl() {
+            const params = new URLSearchParams(window.location.search);
+            if (!params.has('date')) return false;
+
+            document.getElementById('targetDate').value = params.get('date');
+            if (params.has('time')) document.getElementById('targetTime').value = params.get('time');
+            if (params.has('theme')) setCardTheme(params.get('theme'));
+            if (params.has('title')) document.getElementById('cardTitleInput').value = params.get('title');
+            if (params.has('msg')) document.getElementById('cardMessageInput').value = params.get('msg');
+            if (params.get('anniv') === '1') document.getElementById('anniversaryToggle').checked = true;
+            if (params.has('yt')) {
+                document.getElementById('youtubeUrlInput').value = `https://youtu.be/${params.get('yt')}`;
+                applyYouTubeLink(true);
+            }
+            updateCardPreview();
+            calculateAndRender(false);
+            showToast('เปิดการ์ดความทรงจำจากลิงก์แชร์แล้ว 💖');
+            return true;
+        }
+
+        function updateCardPreview() {
+            document.getElementById('previewTitle').textContent =
+                document.getElementById('cardTitleInput').value || 'ความทรงจำของเรา';
+            document.getElementById('previewMessage').textContent =
+                document.getElementById('cardMessageInput').value || '';
+        }
+
+        async function downloadMemoryCard() {
+            const cardEl = document.getElementById('exportCard');
+            showToast('กำลังสร้างรูปภาพการ์ด...');
+            try {
+                const canvas = await html2canvas(cardEl, {
+                    scale: 2.5,
+                    useCORS: true,
+                    backgroundColor: null
+                });
+                const link = document.createElement('a');
+                link.download = `TheDay-${Date.now()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+
+                const title = document.getElementById('cardTitleInput').value || 'ไม่มีหัวข้อ';
+                db.addLog('ดาวน์โหลดการ์ด', `ธีม: ${currentCardTheme} | หัวข้อ: ${title}`);
+                showToast('ดาวน์โหลดรูปภาพ PNG สำเร็จ!');
+            } catch (err) {
+                console.error(err);
+                showToast('เกิดข้อผิดพลาดในการสร้างรูปภาพ');
+            }
+        }
+
+        /* =========================================================
+         *  6. BACKGROUND MUSIC (Web Audio Music Box + MP3 Upload)
+         * ========================================================= */
+        function playMusicBoxNote(freq, duration) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(masterVolume * 0.4, audioCtx.currentTime + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function startBuiltInMelody() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            // Gentle pentatonic music box melody
+            const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 440.00, 523.25, 659.25];
+            let step = 0;
+            playMusicBoxNote(notes[step % notes.length], 1.2);
+            step++;
+            musicInterval = setInterval(() => {
+                playMusicBoxNote(notes[step % notes.length], 1.2);
+                step++;
+            }, 900);
+        }
+
+        function toggleMusic() {
+            const btn = document.getElementById('playMusicBtn');
+            const icon = document.getElementById('playMusicIcon');
+
+            if (isPlayingMusic) {
+                isPlayingMusic = false;
+                icon.className = 'fa-solid fa-play text-sm ml-0.5';
+                btn.classList.remove('music-playing');
+                if (musicInterval) clearInterval(musicInterval);
+                if (customAudio) customAudio.pause();
+            } else {
+                isPlayingMusic = true;
+                icon.className = 'fa-solid fa-pause text-sm';
+                btn.classList.add('music-playing');
+                if (customAudio) {
+                    customAudio.volume = masterVolume;
+                    customAudio.play();
+                } else {
+                    startBuiltInMelody();
+                }
+            }
+        }
+
+        function changeVolume(val) {
+            masterVolume = parseFloat(val);
+            if (customAudio) customAudio.volume = masterVolume;
+        }
+
+        function handleMp3Upload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (musicInterval) clearInterval(musicInterval);
+            if (customAudio) {
+                customAudio.pause();
+                URL.revokeObjectURL(customAudio.src);
+            }
+
+            const url = URL.createObjectURL(file);
+            customAudio = new Audio(url);
+            customAudio.loop = true;
+            customAudio.volume = masterVolume;
+
+            document.getElementById('musicTitle').textContent = file.name;
+            isPlayingMusic = true;
+            document.getElementById('playMusicIcon').className = 'fa-solid fa-pause text-sm';
+            document.getElementById('playMusicBtn').classList.add('music-playing');
+            customAudio.play();
+
+            db.addLog('อัปโหลดเพลง', `เปิดเพลง: ${file.name}`);
+            showToast(`กำลังเล่น: ${file.name}`);
+        }
+
+        /* =========================================================
+         *  7. USER SYSTEM & HISTORY PANEL
+         * ========================================================= */
+        function openUserModal() {
+            renderUserList();
+            openModal('userModal');
+        }
+
+        function renderUserList() {
+            const users = db.getUsers();
+            const current = db.getCurrentUser();
+            document.getElementById('userListContainer').innerHTML = users.map(u => `
+                <button onclick="switchUser('${u.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-full text-xs font-medium border transition ${u === current
+                    ? 'bg-pink-500 text-white border-pink-500'
+                    : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100'}">
+                    ${u}
+                </button>
+            `).join('');
+        }
+
+        function loginOrCreateUser() {
+            const name = document.getElementById('usernameInput').value.trim();
+            if (!name) return showToast('กรุณากรอกชื่อผู้ใช้');
+            db.addUser(name);
+            db.setCurrentUser(name);
+            document.getElementById('navUsername').textContent = name;
+            document.getElementById('usernameInput').value = '';
+            closeModal('userModal');
+            showToast(`ยินดีต้อนรับคุณ ${name}!`);
+        }
+
+        function switchUser(name) {
+            db.setCurrentUser(name);
+            document.getElementById('navUsername').textContent = name;
+            closeModal('userModal');
+            showToast(`สลับเป็นผู้ใช้: ${name}`);
+        }
+
+        function logoutUser() {
+            switchUser('ผู้เยี่ยมชม');
+        }
+
+        function openHistoryModal() {
+            renderHistoryTable();
+            openModal('historyModal');
+        }
+
+        function setHistoryFilter(mode) {
+            currentHistoryFilter = mode;
+            const activeCls = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-slate-800 dark:text-white shadow-sm transition';
+            const inactiveCls = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition';
+            document.getElementById('tabMyHistory').className = mode === 'mine' ? activeCls : inactiveCls;
+            document.getElementById('tabAllHistory').className = mode === 'all' ? activeCls : inactiveCls;
+            renderHistoryTable();
+        }
+
+        function getFilteredLogs() {
+            const logs = db.getLogs();
+            if (currentHistoryFilter === 'mine') {
+                const me = db.getCurrentUser();
+                return logs.filter(l => l.user === me);
+            }
+            return logs;
+        }
+
+        function renderHistoryTable() {
+            const logs = getFilteredLogs();
+            const tbody = document.getElementById('historyTableBody');
+            const emptyMsg = document.getElementById('emptyHistoryMsg');
+
+            if (logs.length === 0) {
+                tbody.innerHTML = '';
+                emptyMsg.classList.remove('hidden');
+                return;
+            }
+            emptyMsg.classList.add('hidden');
+            tbody.innerHTML = logs.map(l => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                    <td class="py-2.5 px-3 text-slate-500 dark:text-slate-400 whitespace-nowrap">${l.timestamp}</td>
+                    <td class="py-2.5 px-3 font-medium text-pink-600 dark:text-pink-400 whitespace-nowrap">${l.user}</td>
+                    <td class="py-2.5 px-3 whitespace-nowrap">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">${l.action}</span>
+                    </td>
+                    <td class="py-2.5 px-3 text-slate-600 dark:text-slate-300">${l.detail}</td>
+                </tr>
+            `).join('');
+        }
+
+        function clearHistory() {
+            db.clearLogs(currentHistoryFilter === 'mine');
+            renderHistoryTable();
+            showToast(currentHistoryFilter === 'mine' ? 'ลบประวัติของคุณแล้ว' : 'ลบประวัติทั้งหมดแล้ว');
+        }
+
+        function exportHistoryCSV() {
+            const logs = getFilteredLogs();
+            if (logs.length === 0) return showToast('ไม่มีข้อมูลสำหรับส่งออก');
+
+            const header = ['วัน-เวลา', 'ผู้ใช้', 'กิจกรรม', 'รายละเอียด'];
+            const rows = logs.map(l => [l.timestamp, l.user, l.action, l.detail]
+                .map(val => `"${String(val).replace(/"/g, '""')}"`).join(','));
+
+            // Add UTF-8 BOM (\uFEFF) for Thai language support in Excel
+            const csvContent = '\uFEFF' + [header.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `TheDay-History-${Date.now()}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('ส่งออกไฟล์ CSV เรียบร้อยแล้ว!');
+        }
+    </script>
+</body>
+</html>
