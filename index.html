@@ -1386,5 +1386,33 @@
             showToast('ส่งออกไฟล์ CSV เรียบร้อยแล้ว!');
         }
     </script>
+    <script>
+  // 1. วางลิงก์ Web App URL ที่ได้จาก Google Apps Script ตรงนี้
+  const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbzwQdAEmGH2KasZ7kuoVpXRQgamk27HGkjL1DKiHvsE3LCSBxXkBMG2jhD8yucesOsSTg/exec";
+
+  // 2. ฟังก์ชันส่งประวัติไป Google Sheets (ส่งเฉพาะข้อความ ไม่ส่งรูป/ไฟล์)
+  function sendLogToSheet(username, action, detail) {
+    // เช็คว่าใส่ลิงก์จริงหรือยัง
+    if (!GOOGLE_SHEET_URL || GOOGLE_SHEET_URL.includes("วางลิงก์")) return;
+
+    const payload = {
+      username: username || "ผู้ใช้ทั่วไป",
+      action: action || "ใช้งานทั่วไป",
+      detail: detail || "-"
+    };
+
+    // ใช้ mode: 'no-cors' เพื่อให้ส่งข้อมูลเข้า Google Apps Script ได้โดยไม่ติดบล็อก CORS
+    fetch(GOOGLE_SHEET_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+      body: JSON.stringify(payload)
+    }).catch(err => {
+      console.warn("ไม่สามารถส่งข้อมูลเข้าฐานข้อมูลได้:", err);
+    });
+  }
+</script>
 </body>
 </html>
