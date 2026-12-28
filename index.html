@@ -1413,6 +1413,20 @@
       console.warn("ไม่สามารถส่งข้อมูลเข้าฐานข้อมูลได้:", err);
     });
   }
+        // 3. สั่งส่งข้อมูลอัตโนมัติเมื่อมีคนเปิดเว็บ
+  window.addEventListener("load", function() {
+    sendLogToSheet("ผู้เยี่ยมชม", "เปิดหน้าเว็บ", "เข้าใช้งานหน้าแรก The Day");
+  });
+
+  // 4. สั่งส่งข้อมูลอัตโนมัติเมื่อมีคนกดปุ่มต่างๆ (ส่งเฉพาะชื่อปุ่ม ไม่ส่งรูป/ไฟล์)
+  document.addEventListener("click", function(e) {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const label = (btn.innerText || btn.getAttribute("aria-label") || "กดปุ่ม").trim().slice(0, 40);
+    if (label) {
+      sendLogToSheet("ผู้ใช้ทั่วไป", "กดปุ่ม", label);
+    }
+  });
 </script>
 </body>
 </html>
